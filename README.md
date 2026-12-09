@@ -1,6 +1,6 @@
-# JSW Desserts — self-pickup website mockup
+# JSW Desserts — self-pickup website mockup v2.0
 
-**Worth every bite.** A mobile-first interactive prototype for JSW Desserts / JSW Studio (@jswdesserts). Inspired by a self-pickup pre-order journey, with an original cream, cocoa, pistachio and caramel visual identity.
+**Worth every bite.** A mobile-first interactive prototype for JSW Desserts / JSW Studio (@jswdesserts). Compact single-column ordering layout based on the user-provided Nona Pandan screenshot, with JSW colors, product content and branding. No hero, promotional sections or extra navigation. Desktop intentionally retains the narrow centered column.
 
 > TEST MOCKUP ONLY. No database, inventory, payment gateway, authentication or live pickup availability. WhatsApp and Google Maps are real external links. No message is sent automatically.
 
@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed in the terminal (normally `http://localhost:5173`). Open `/stamps` directly or use the Stamps navigation link. Press Ctrl+C to stop the dev server. Internet access is required for the first npm install; images and fonts do not require any external service. The UI uses local system serif/sans fonts.
+Open the URL printed in the terminal (normally `http://localhost:5173`). Open `/stamps` directly or use the Check Stamps banner link. Press Ctrl+C to stop the dev server. Internet access is required for the first npm install; images and fonts do not require any external service. The UI uses local system serif/sans fonts.
 
 For a phone on the same Wi-Fi, run `npm run dev -- --host 0.0.0.0` and open the Network URL shown by Vite (allow the connection through the local firewall only on a trusted network).
 
@@ -60,7 +60,7 @@ Stack: React 18, Vite 6, Tailwind CSS 3, JavaScript, CSS, browser localStorage. 
 
 - Open the home page and verify the announcement, store address and map link.
 - Select one of eight rolling mock dates based on Asia/Jakarta. Two dates are closed and disabled; some evening slots are full and disabled. Limited slots may be selected. These are illustrative, not live capacity or cutoff times.
-- Open a dessert, select a variant and quantity, then Add to bag. Cart quantities can be changed or removed. Pickup can also be chosen inside the cart.
+- After choosing an available date and time, open a dessert, select a variant and quantity, then Add to cart. Cart quantities can be changed or removed. Pickup can also be chosen inside the cart.
 - Enter a test name and WhatsApp number. Checkout rejects missing/invalid details, dates, full slots and empty carts.
 - Click **Order via WhatsApp (Mock)**. The order summary includes a sequential local ID, totals, pickup date/time, and updated mock stamp balance. The cart is cleared. An explicit second button opens a real WhatsApp chat with a pre-filled message labeled TEST MOCKUP; it does not send it. Do not send test orders to the outlet unless intended.
 - Open **Check Stamps** and enter one of these numbers (or use the one-tap test buttons):
@@ -85,8 +85,9 @@ Try a normal order of 2 cookie single units for the first number: Rp 90.000 and 
 
 Replace SVG placeholders in `public/images/` with real product photos and update `data/products.js`. Edit `data/store.js` to update pickup details and public terms, `data/pickup.js` for date/slot rules, `data/loyalty.js` for loyalty policy, and `tailwind.config.js` / `src/styles.css` for palette and styling. To move beyond mockup, replace `src/lib/order.js` persistence with authenticated backend operations, server-side price and slot validation, inventory/capacity reservation, order ID generation and transactional loyalty updates. Do not rely on client-side data for production orders or stamp redemption.
 
-## Verification notes
+## Verification notes — v2.0
 
-- Seven Node unit tests passed in the creation environment.
-- JSX syntax was transpiled successfully. An offline Chromium smoke check using the locally available older React compatibility runtime and temporary inlined assets passed for desktop/mobile rendering, normal ordering, validation, slot states, stamp updates, reward redemption and FAQ. This is not a test of the installed React 18/Vite/Tailwind toolchain.
-- `npm install` could not reach the npm registry in the creation environment. Therefore the actual Vite/Tailwind production build and real localStorage/navigation integration in the packaged toolchain remain to be verified on your own machine. The unit tests independently verified the persistence serialization with a storage mock. The screenshots supplied separately were captured from the offline browser check.
+- Seven Node unit tests passed; JSX transpilation passed.
+- Desktop and mobile Chromium smoke checks passed for catalogue rendering, disabled dates, selecting a pickup slot, adding a cookie, mock checkout and the resulting 8-stamp balance. The browser check used an offline React 16 compatibility runtime, a fragment shim, and mocked localStorage/history; it does not establish a successful React 18/Vite/Tailwind build or real browser persistence.
+- The npm registry was unavailable in the original environment, and local browser navigation was blocked in this revision. Run `npm install`, `npm run build` and `npm run dev` locally to verify the packaged toolchain.
+- Product images are retained SVG illustrations, not actual JSW photos. The circular JSW text mark is a placeholder, not an official logo. The homepage shows the first variant price; the options dialog contains all original variants and prices.
