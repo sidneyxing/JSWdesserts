@@ -1,0 +1,8 @@
+import React from 'react';
+import Icon from './Icon.jsx';
+export default class Modal extends React.Component {
+  componentDidMount() { this.previous = document.activeElement; this.oldOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; document.addEventListener('keydown', this.onKey); this.panel.focus(); }
+  componentWillUnmount() { document.body.style.overflow = this.oldOverflow; document.removeEventListener('keydown', this.onKey); if (this.previous?.isConnected) this.previous.focus(); }
+  onKey = e => { if (e.key === 'Escape') this.props.onClose(); if (e.key !== 'Tab') return; const items = [...this.panel.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]')]; if (!items.length) { e.preventDefault(); return; } const first = items[0], last = items[items.length-1]; if (e.shiftKey && (document.activeElement === first || document.activeElement === this.panel)) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } };
+  render() { const {title, children, onClose, drawer=false} = this.props; return <div className={'overlay '+(drawer?'drawer-overlay':'')} onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><section className={'modal '+(drawer?'drawer':'')} role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabIndex={-1} ref={el=>this.panel=el}><div className="modal-header"><h2 id="dialog-title">{title}</h2><button className="icon-btn" aria-label="Tutup" onClick={onClose}><Icon name="close"/></button></div><div className="modal-body">{children}</div></section></div>; }
+}
