@@ -1,0 +1,7 @@
+import React from 'react';
+import Icon from './Icon.jsx';
+import { getPickupDates } from '../../data/pickup.js';
+export default function PickupSchedule({schedule,onDate,onSlot,compact=false}) {
+ const dates=getPickupDates(),date=dates.find(d=>d.id===schedule.date&&d.status==='Open'),slot=date?.slots.find(s=>s.id===schedule.slot&&s.status!=='Full');
+ return <div className={compact?'schedule compact':'schedule'}><div className="section-label"><Icon name="calendar" size={13}/> <strong>DATE</strong></div><div className="date-grid" aria-label="Tanggal pickup">{dates.map((d,i)=><div key={d.id} className="date-wrap"><button type="button" className={'date-tile '+(date?.id===d.id?'selected ':'')+(d.status==='Closed'?'closed':'')} disabled={d.status==='Closed'} aria-pressed={date?.id===d.id} onClick={()=>onDate(d.id)}><small>{i===0?'TODAY':d.month.toUpperCase()}</small><strong>{d.number}</strong></button><span className={d.status==='Closed'?'closed-label':'open-label'}>{d.status.toUpperCase()}</span></div>)}</div>{date&&<><div className="section-label time-label"><Icon name="clock" size={13}/><strong>TIME (WIB)</strong></div><div className="slot-grid">{date.slots.map(s=><button type="button" key={s.id} className={'slot '+(slot?.id===s.id?'selected ':'')+(s.status==='Full'?'full':'')} disabled={s.status==='Full'} aria-label={s.label+(s.status==='Full'?' (Full)':'')} aria-pressed={slot?.id===s.id} onClick={()=>onSlot(s.id)}><strong>{s.label.replace(' WIB','')}</strong></button>)}</div></>}</div>
+}

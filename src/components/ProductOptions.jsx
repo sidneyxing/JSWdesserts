@@ -1,0 +1,5 @@
+import React from 'react';
+import Icon from './Icon.jsx';
+import {rupiah,MAX_QTY} from '../lib/order.js';
+export default function ProductOptions({product:p,variant,qty,onState,onAdd}) {const v=p.variants.find(v=>v.id===variant); return <><img className="modal-product-img" src={p.image} alt={p.alt}/><p className="modal-desc">{p.description}</p><fieldset className="variant-field"><legend>Choose a size</legend>{p.variants.map(v=><label key={v.id} className={'variant-option '+(variant===v.id?'active':'')}><input type="radio" name="variant" checked={variant===v.id} onChange={()=>onState({variant:v.id})}/><span>{v.label}</span><strong>{rupiah(v.price)}</strong></label>)}</fieldset><div className="qty-row"><strong>Quantity</strong><div className="qty"><button disabled={qty<=1} onClick={()=>onState({qty:qty-1})} aria-label="Kurangi jumlah"><Icon name="minus" size={16}/></button><span>{qty}</span><button disabled={qty>=MAX_QTY} onClick={()=>onState({qty:qty+1})} aria-label="Tambah jumlah"><Icon name="plus" size={16}/></button></div></div><button className="btn primary full-btn" onClick={onAdd}>Add to cart · {rupiah(v.price*qty)} <Icon name="bag"/></button></>
+}

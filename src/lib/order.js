@@ -5,7 +5,7 @@ export const rupiah = value => 'Rp ' + new Intl.NumberFormat('id-ID').format(val
 export const formatDate = id => id ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(id + 'T12:00:00Z')) : 'Belum dipilih';
 export function normalizePhone(value) {
   const raw = String(value ?? '').trim();
-  if (!/^[+\d\s()-]+$/.test(raw)) return '';
+  if (raw.length > 24 || !/^[+\d\s()-]+$/.test(raw)) return '';
   let digits = raw.replace(/\D/g, '');
   if (digits.startsWith('0')) digits = '62' + digits.slice(1);
   else if (digits.startsWith('8')) digits = '62' + digits;
@@ -13,16 +13,36 @@ export function normalizePhone(value) {
 }
 export function defaultData() { return { ledger: { ...stampConfig.seed }, orders: [], cart: [], schedule: { date: '', slot: '' }, customer: { name: '', phone: '' } }; }
 export function loadData(storage) {
-  try { const raw = JSON.parse(storage.getItem(STORAGE_KEY)); if (raw && Array.isArray(raw.orders) && Array.isArray(raw.cart) && raw.ledger && raw.schedule && raw.customer) return { ...defaultData(), ...raw }; } catch { /* Storage unavailable or corrupted: start with mock seeds. */ }
+  try {
+    const raw=JSON.parse(storage.getItem(STORAGE_KEY));
+    if(!raw || typeof raw!=='object') return defaultData();
+    const clean=defaultData();
+    if(raw.ledger && typeof raw.ledger==='object') for(const [phone,count] of Object.entries(raw.ledger)) {
+      if(/^628\d{8,11}$/.test(phone)&&Number.isSafeInteger(count)&&count>=0&&count<=1000000) clean.ledger[phone]=count;
+    }
+    const merged=new Map();
+    for(const item of cartLines(raw.cart)) {
+      const prior=merged.get(item.key);
+      merged.set(item.key,{productId:item.productId,variantId:item.variantId,qty:Math.min(MAX_QTY,(prior?.qty||0)+item.qty)});
+    }
+    clean.cart=[...merged.values()];
+    clean.orders=Array.isArray(raw.orders)?raw.orders.filter(o=>o&&typeof o.id==='string'&&/^#JSW-\d{4}-\d{3,9}$/.test(o.id)):[];
+    if(typeof raw.schedule?.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.schedule.date)) clean.schedule.date=raw.schedule.date;
+    if(['morning','afternoon','evening'].includes(raw.schedule?.slot)) clean.schedule.slot=raw.schedule.slot;
+    if(typeof raw.customer?.name==='string') clean.customer.name=raw.customer.name.slice(0,100);
+    if(typeof raw.customer?.phone==='string') clean.customer.phone=raw.customer.phone.slice(0,24);
+    return clean;
+  } catch { /* Unavailable or malformed storage: reset safely. */ }
   return defaultData();
 }
 export function saveData(storage, data) { storage.setItem(STORAGE_KEY, JSON.stringify(data)); }
 export function resolveItem(item) {
+  if (!item || typeof item !== 'object') return null;
   const product = products.find(p => p.id === item.productId);
   const variant = product?.variants.find(v => v.id === item.variantId);
   return product && variant ? { ...item, key: `${product.id}:${variant.id}`, name: product.name, label: variant.label, price: variant.price, image: product.image } : null;
 }
-export function cartLines(cart) { return cart.map(resolveItem).filter(Boolean).filter(x => Number.isInteger(x.qty) && x.qty > 0); }
+export function cartLines(cart) { return (Array.isArray(cart)?cart:[]).map(resolveItem).filter(Boolean).filter(x => Number.isSafeInteger(x.qty) && x.qty > 0 && x.qty <= MAX_QTY); }
 export function calculate(cart, rewardKey = '') {
   const lines = cartLines(cart);
   const subtotal = lines.reduce((n, l) => n + l.price * l.qty, 0);
@@ -33,7 +53,7 @@ export function calculate(cart, rewardKey = '') {
 }
 export function validateOrder(data, dates, rewardKey = '') {
   const phone = normalizePhone(data.customer.phone);
-  if (data.customer.name.trim().length < 2) return 'Masukkan nama pemesan minimal 2 karakter.';
+  if (data.customer.name.trim().length < 2 || data.customer.name.length > 100) return 'Masukkan nama pemesan minimal 2 karakter.';
   if (!phone) return 'Masukkan nomor WhatsApp Indonesia yang valid.';
   const date = dates.find(d => d.id === data.schedule.date && d.status === 'Open');
   const slot = date?.slots.find(s => s.id === data.schedule.slot && s.status !== 'Full');
@@ -56,4 +76,18 @@ export function createOrder(data, dates, rewardKey = '', now = new Date()) {
 }
 export function orderMessage(o) {
   return ['Halo JSW Desserts! Saya ingin konfirmasi order TEST MOCKUP (belum dibayar).', '', `Order ID: ${o.id}`, `Nama: ${o.customer.name}`, `WhatsApp: +${o.customer.phone}`, `Pickup: ${formatDate(o.date)}`, `Jam: ${o.slot}`, '', ...o.lines.map(l => `- ${l.name} | ${l.label} x${l.qty} = ${rupiah(l.price*l.qty)}`), ...(o.discount ? [`Hadiah loyalty: -${rupiah(o.discount)}`] : []), `Total: ${rupiah(o.total)}`, '', 'Mohon konfirmasi ketersediaan dan jadwal. Terima kasih!'].join('\n');
+}
+
+export const MAX_QTY = 99;
+export function checkoutIssues(data, dates, rewardKey='', accepted=false) {
+  const issues=[];
+  const date=dates.find(d=>d.id===data.schedule.date&&d.status==='Open');
+  if(!date?.slots.some(s=>s.id===data.schedule.slot&&s.status!=='Full')) issues.push({id:'checkout-pickup',message:'Select an available pickup date and time.'});
+  if(!calculate(data.cart).count) issues.push({id:'checkout-items',message:'Your cart is empty.'});
+  if(data.customer.name.trim().length<2||data.customer.name.length>100) issues.push({id:'name',message:'Name must be between 2 and 100 characters.'});
+  const phone=normalizePhone(data.customer.phone);
+  if(!phone) issues.push({id:'phone',message:'Enter a valid Indonesian WhatsApp number.'});
+  if(rewardKey&&(!calculate(data.cart,rewardKey).rewardKey||(data.ledger[phone]||0)<stampConfig.target)) issues.push({id:'reward',message:'Loyalty reward is unavailable.'});
+  if(!accepted) issues.push({id:'storage-accepted',message:'Read and acknowledge the product storage information.'});
+  return issues;
 }
